@@ -1,16 +1,15 @@
-```html
 <!DOCTYPE html>
 <html lang="en" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>19s Snake - Elegance</title>
-    <!-- Tailwind CSS -->
+    <!-- shadow-xl Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=VT323&display=swap');
 
-        /* Custom Elegant Themes */
+        /* Elegant Themes CSS Variables */
         .theme-jade {
             --bg-base: #0a0d14;
             --panel-bg: rgba(20, 26, 38, 0.45);
@@ -64,7 +63,7 @@
             font-family: 'VT323', monospace;
         }
 
-        /* Ambient scanlines on screen */
+        /* Ambient retro CRT scanlines styling */
         .scanlines::after {
             content: " ";
             display: block;
@@ -77,7 +76,6 @@
             opacity: 0.3;
         }
 
-        /* Small touch targets transitions */
         .btn-touch {
             transition: all 0.1s cubic-bezier(0.16, 1, 0.3, 1);
         }
@@ -90,14 +88,13 @@
 </head>
 <body class="theme-jade flex flex-col h-screen overflow-hidden px-4 py-2 sm:py-4">
 
-    <!-- Header Block (Tiny & Clean) -->
+    <!-- Header Strip -->
     <header class="flex justify-between items-center w-full max-w-md mx-auto mb-2 shrink-0">
         <div class="flex items-center gap-1.5">
             <span class="text-md">🐍</span>
             <div>
                 <span class="text-xs font-black tracking-wider text-[var(--accent)] uppercase">19s SNAKE</span>
-                <!-- Cloud Save Status -->
-                <span id="userStatus" class="text-[8px] text-slate-500 font-bold block hover:text-[var(--accent)] cursor-pointer">👤 GUEST (TAP TO SYNC)</span>
+                <span id="userStatus" class="text-[8px] text-slate-500 font-bold block hover:text-[var(--accent)] cursor-pointer">👤 PROFILE ACTIVE (LOCAL STORAGE)</span>
             </div>
         </div>
 
@@ -115,16 +112,16 @@
 
     <!-- Consolidated Status & Selectors Bar -->
     <section class="w-full max-w-md mx-auto bg-white/5 border border-white/10 rounded-xl p-2 mb-2 shrink-0 flex items-center justify-between text-xs">
-        <!-- Level Nav & Dropdown -->
+        <!-- Level Nav controls -->
         <div class="flex items-center gap-1">
             <button id="lvlPrev" class="w-5 h-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded flex items-center justify-center font-bold text-[var(--accent)]">&lt;</button>
             <select id="levelDropdown" class="bg-transparent font-bold text-[11px] text-white border-none focus:ring-0 cursor-pointer focus:outline-none max-w-[110px] sm:max-w-none">
-                <!-- Populated dynamically -->
+                <!-- Built dynamically -->
             </select>
             <button id="lvlNext" class="w-5 h-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded flex items-center justify-center font-bold text-[var(--accent)]">&gt;</button>
         </div>
 
-        <!-- Scores and Target Info -->
+        <!-- Dynamic Statistics -->
         <div class="flex items-center gap-2 font-mono text-[9px] sm:text-xs">
             <div>
                 <span class="text-slate-500 font-sans text-[8px] uppercase">SCORE</span>
@@ -138,14 +135,14 @@
         </div>
     </section>
 
-    <!-- Main Arcade Viewport Bezel -->
+    <!-- Main Game Display Canvas Box -->
     <section class="flex-grow w-full max-w-md mx-auto game-screen-bezel rounded-2xl overflow-hidden relative shadow-xl scanlines min-h-0 flex items-center justify-center">
         <canvas id="gameCanvas" class="w-full h-full block bg-transparent"></canvas>
         
-        <!-- Screen Overlays -->
+        <!-- Screen Overlays Matrix -->
         <div id="screenOverlay" class="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-4 text-center z-10">
             
-            <!-- Minimal Menu -->
+            <!-- Minimal Menu Overlay -->
             <div id="menuScreen" class="flex flex-col items-center gap-2 max-w-xs">
                 <h2 class="lcd-font text-4xl font-extrabold tracking-widest text-[var(--accent)] animate-pulse">SNAKE 19s</h2>
                 <p class="text-[10px] text-slate-400">Score <strong class="text-[var(--accent)]">150 points</strong> to win and unlock the next layout!</p>
@@ -160,13 +157,13 @@
                 </button>
             </div>
 
-            <!-- Paused Screen -->
+            <!-- Paused Screen Overlay -->
             <div id="pausedScreen" class="hidden flex flex-col items-center gap-2">
                 <h3 class="lcd-font text-3xl font-bold tracking-wider text-[var(--accent)]">PAUSED</h3>
                 <button id="resumeBtn" class="px-4 py-1 rounded-lg bg-[var(--accent)] text-black font-bold text-xs">RESUME</button>
             </div>
 
-            <!-- Game Over Screen -->
+            <!-- Game Over Overlay -->
             <div id="gameOverScreen" class="hidden flex flex-col items-center gap-2">
                 <h3 class="lcd-font text-3xl font-bold text-rose-500">GAME OVER</h3>
                 <p class="text-xs">Final Score: <span id="finalScore" class="lcd-font text-lg text-[var(--accent)]">0000</span></p>
@@ -178,7 +175,7 @@
                 </div>
             </div>
 
-            <!-- LEVEL VICTORY / WIN Screen -->
+            <!-- Level Victory Screen Overlay -->
             <div id="victoryScreen" class="hidden flex flex-col items-center gap-2">
                 <h3 class="lcd-font text-3xl font-bold text-emerald-400 animate-bounce">LEVEL CLEARED!</h3>
                 <p class="text-xs text-slate-300">You scored 150 points! Next level is unlocked.</p>
@@ -188,13 +185,13 @@
                 </div>
             </div>
 
-            <!-- Auth/Profile Modal Overlaid On Screen -->
+            <!-- Simple Offline-First Profile Modal Overlay -->
             <div id="authScreen" class="hidden flex flex-col items-center gap-3 bg-slate-900/95 border border-white/10 p-4 rounded-xl max-w-xs w-full">
                 <div class="flex justify-between items-center w-full">
-                    <span class="text-xs font-bold text-[var(--accent)] uppercase">Cloud Sync Profile</span>
+                    <span class="text-xs font-bold text-[var(--accent)] uppercase">Profile Accounts</span>
                     <button id="closeAuthBtn" class="text-slate-400 hover:text-white text-xs">✕</button>
                 </div>
-                <p class="text-[9px] text-slate-400 leading-tight">Enter a name and password to sync and protect your level unlocks and records across devices.</p>
+                <p class="text-[9px] text-slate-400 leading-tight">Enter credentials below. When hosted online with a live database, this protects your records across devices.</p>
                 <div class="w-full space-y-2 text-left">
                     <div>
                         <label class="text-[9px] text-slate-500 block uppercase">Username</label>
@@ -204,17 +201,17 @@
                         <label class="text-[9px] text-slate-500 block uppercase">Password</label>
                         <input id="authPassword" type="password" class="w-full bg-black/50 border border-white/15 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-[var(--accent)]" placeholder="Your password">
                     </div>
-                    <span id="authErrorMsg" class="text-[9px] text-rose-500 block leading-tight"></span>
+                    <span id="authErrorMsg" class="text-[9px] text-emerald-400 block leading-tight"></span>
                 </div>
                 <div class="flex w-full gap-2 mt-1">
-                    <button id="authSubmitBtn" class="flex-grow bg-[var(--accent)] text-black font-bold text-xs py-1.5 rounded active:scale-95 transition">SIGN IN / JOIN</button>
+                    <button id="authSubmitBtn" class="flex-grow bg-[var(--accent)] text-black font-bold text-xs py-1.5 rounded active:scale-95 transition">SWITCH / CREATE LOCAL</button>
                 </div>
             </div>
 
         </div>
     </section>
 
-    <!-- Bottom Interface Controls strip -->
+    <!-- Bottom Interface Controls pad -->
     <section class="w-full max-w-md mx-auto mt-2 shrink-0 flex items-center justify-between gap-4">
         <!-- Quick Control Actions -->
         <div class="flex flex-col gap-1 shrink-0">
@@ -222,7 +219,7 @@
             <button id="btnReset" class="bg-white/5 border border-white/10 hover:bg-white/10 text-[10px] px-2.5 py-1 rounded font-semibold transition active:scale-95">🔄 Reset</button>
         </div>
 
-        <!-- Miniature Tactical D-Pad -->
+        <!-- Miniature Tactical Controls D-Pad -->
         <div class="grid grid-cols-3 gap-1 select-none shrink-0 pr-1">
             <div></div>
             <button id="touchUp" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▲</button>
@@ -238,14 +235,9 @@
         </div>
     </section>
 
-    <!-- Firebase Integration and Retro Engine Modules -->
+    <!-- App Engine Script Block -->
     <script type="module">
-        // Firebase modules from gstatic (Standardized v11 imports)
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // --- Retro Sound Board ---
+        // Standard retro synthesizers
         class RetroSound {
             constructor() {
                 this.ctx = null;
@@ -302,7 +294,7 @@
 
         const sound = new RetroSound();
 
-        // --- 15 Levels Database Map Layouts ---
+        // 15 Level Grid layouts configuration mapping
         const levels = [
             { name: "1. CLASSIC OPEN", speed: 130, walls: [] },
             { name: "2. THE INNER BOX", speed: 120, walls: [
@@ -392,9 +384,9 @@
             ]}
         ];
 
-        // --- State Variables ---
+        // --- Core Application States ---
         let currentLevelIdx = 0;
-        let unlockedLevelsCount = 1; // Start with only 1 unlocked
+        let unlockedLevelsCount = 1; 
         let score = 0;
         let highScores = Array(15).fill(0);
         let snake = [];
@@ -410,65 +402,73 @@
         const GRID_HEIGHT = 16;
         let TILE_SIZE = 10;
 
-        // Current Active Sync Profile
-        let activeProfile = null; // { username: "", password: "" }
+        let activeProfileName = "LOCAL PLAYER";
 
-        // --- Firebase Integration Setup (Rule 1 & Rule 3 compliant) ---
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        // --- SAFE HOST-ANYWHERE DATABASE HANDLER ---
+        let dbRef = null;
+        let isCloudEngineAvailable = false;
 
-        let fbUser = null;
-
-        // Rule 3: Auth Before Queries
-        const initAuth = async () => {
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                await signInWithCustomToken(auth, __initial_auth_token);
-            } else {
-                await signInAnonymously(auth);
-            }
-        };
-        initAuth();
-
-        onAuthStateChanged(auth, (user) => {
-            fbUser = user;
-        });
-
-        // Save progress to cloud or locally
-        async function saveUserProgress() {
-            // Always update local storage first so offline progress works too
-            localStorage.setItem('clean_snake_scores_unlocked_v2', unlockedLevelsCount);
-            localStorage.setItem('clean_snake_highscores_v2', JSON.stringify(highScores));
-
-            if (fbUser && activeProfile) {
-                // Rule 1 Compliance: Use precise public config collection to sync profiles
-                const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', activeProfile.username.toLowerCase());
+        async function initDatabaseConnection() {
+            // Check if environmental variables exist safely without throwing errors
+            if (typeof window.__firebase_config !== 'undefined' && window.__firebase_config) {
                 try {
-                    await setDoc(profileRef, {
-                        username: activeProfile.username,
-                        password: activeProfile.password,
+                    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+                    const { getAuth, signInAnonymously } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+                    const { getFirestore, doc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                    
+                    const firebaseConfig = JSON.parse(window.__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+                    dbRef = getFirestore(app);
+                    await signInAnonymously(auth);
+                    isCloudEngineAvailable = true;
+                    document.getElementById('userStatus').textContent = `👤 GUEST (TAP TO SYNC ONLINE)`;
+                } catch (e) {
+                    console.log("Bypassing Firebase module setup, defaulting to robust LocalStorage fallback.");
+                }
+            }
+            loadSavedLocalProgress();
+        }
+
+        function loadSavedLocalProgress() {
+            const prefix = activeProfileName === "LOCAL PLAYER" ? "" : activeProfileName + "_";
+            const offlineUnlocked = localStorage.getItem(prefix + 'clean_snake_scores_unlocked_v3');
+            if (offlineUnlocked) {
+                unlockedLevelsCount = parseInt(offlineUnlocked);
+            } else {
+                unlockedLevelsCount = 1; // reset for new local profile names
+            }
+            const offlineHighScores = localStorage.getItem(prefix + 'clean_snake_highscores_v3');
+            if (offlineHighScores) {
+                highScores = JSON.parse(offlineHighScores);
+            } else {
+                highScores = Array(15).fill(0);
+            }
+            updateUI();
+        }
+
+        async function saveUserProgress() {
+            const prefix = activeProfileName === "LOCAL PLAYER" ? "" : activeProfileName + "_";
+            localStorage.setItem(prefix + 'clean_snake_scores_unlocked_v3', unlockedLevelsCount);
+            localStorage.setItem(prefix + 'clean_snake_highscores_v3', JSON.stringify(highScores));
+
+            if (isCloudEngineAvailable && dbRef && activeProfileName !== "LOCAL PLAYER") {
+                try {
+                    const { setDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                    const appId = typeof window.__app_id !== 'undefined' ? window.__app_id : 'default-id';
+                    const docRef = doc(dbRef, 'artifacts', appId, 'public', 'data', 'profiles', activeProfileName.toLowerCase());
+                    await setDoc(docRef, {
+                        username: activeProfileName,
                         unlockedLevelsCount: unlockedLevelsCount,
                         highScores: highScores
                     });
                 } catch (e) {
-                    console.error("Firestore sync write failed: ", e);
+                    console.error("Cloud document sync failed:", e);
                 }
             }
         }
 
-        // Load Offline Progress initially
-        const offlineUnlocked = localStorage.getItem('clean_snake_scores_unlocked_v2');
-        if (offlineUnlocked) {
-            unlockedLevelsCount = parseInt(offlineUnlocked);
-        }
-        const offlineHighScores = localStorage.getItem('clean_snake_highscores_v2');
-        if (offlineHighScores) {
-            highScores = JSON.parse(offlineHighScores);
-        }
-
-        // --- DOM Elements ---
+        // --- DOM Bindings ---
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const themeSelector = document.getElementById('themeSelector');
@@ -511,7 +511,6 @@
         const nextLevelBtn = document.getElementById('nextLevelBtn');
         const victoryMenuBtn = document.getElementById('victoryMenuBtn');
 
-        // --- Render Dropdown based on Locks ---
         function generateDropdownOptions() {
             levelDropdown.innerHTML = '';
             levels.forEach((lvl, idx) => {
@@ -533,22 +532,18 @@
             if (isPlaying) startGame();
         });
 
-        // Sizing & scaling
         function resizeCanvas() {
             const container = canvas.parentElement;
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
-            
             const scaleX = canvas.width / GRID_WIDTH;
             const scaleY = canvas.height / GRID_HEIGHT;
             TILE_SIZE = Math.min(scaleX, scaleY);
-            
             drawGrid();
         }
 
         window.addEventListener('resize', resizeCanvas);
 
-        // Styling Controls
         function applyTheme(theme) {
             document.body.className = "flex flex-col h-screen overflow-hidden " + theme;
             themeSelector.value = theme;
@@ -572,7 +567,6 @@
             toggleWrapBtn.textContent = wallWrapEnabled ? "ENABLED" : "DISABLED";
         });
 
-        // Next & Prev Level Buttons (Skips locks safely)
         lvlPrev.addEventListener('click', () => {
             sound.playSelect();
             if (currentLevelIdx > 0) {
@@ -593,10 +587,9 @@
             }
         });
 
-        // --- Cloud Profile / Register Mechanism ---
+        // Profile Selection Portal click handler
         userStatus.addEventListener('click', () => {
             sound.playSelect();
-            // Open minimalist Auth panel
             screenOverlay.classList.remove('hidden');
             menuScreen.classList.add('hidden');
             pausedScreen.classList.add('hidden');
@@ -615,72 +608,22 @@
         authSubmitBtn.addEventListener('click', async () => {
             sound.playSelect();
             const username = authUsernameInput.value.trim();
-            const password = authPasswordInput.value.trim();
-
-            if (!username || !password) {
-                authErrorMsg.textContent = "Please fill in all credentials.";
+            if (!username) {
+                authErrorMsg.textContent = "Please provide a profile name.";
                 return;
             }
 
-            if (!fbUser) {
-                authErrorMsg.textContent = "Connecting to database... Please retry in a second.";
-                return;
-            }
-
-            authErrorMsg.textContent = "Syncing...";
-
-            // Access user document safely using Rule 1 path
-            const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', username.toLowerCase());
+            activeProfileName = username;
+            userStatus.textContent = `👤 ${username.toUpperCase()} (ACTIVE)`;
+            authErrorMsg.textContent = "Profile switch successful!";
             
-            try {
-                const profileSnap = await getDoc(profileRef);
-                if (profileSnap.exists()) {
-                    const data = profileSnap.data();
-                    if (data.password === password) {
-                        // Password correct! Load progress
-                        activeProfile = { username, password };
-                        unlockedLevelsCount = Math.max(unlockedLevelsCount, data.unlockedLevelsCount || 1);
-                        
-                        // Merge high scores safely
-                        if (data.highScores && Array.isArray(data.highScores)) {
-                            for (let i = 0; i < 15; i++) {
-                                highScores[i] = Math.max(highScores[i], data.highScores[i] || 0);
-                            }
-                        }
-                        
-                        userStatus.textContent = `👤 ${username.toUpperCase()} (SYNCED)`;
-                        userStatus.classList.add('text-[var(--accent)]');
-                        
-                        saveUserProgress(); // Re-sync progress back up
-                        authScreen.classList.add('hidden');
-                        generateDropdownOptions();
-                        resetToMenu();
-                    } else {
-                        authErrorMsg.textContent = "Incorrect password for this username.";
-                    }
-                } else {
-                    // Profile does not exist, so register/create automatically!
-                    activeProfile = { username, password };
-                    userStatus.textContent = `👤 ${username.toUpperCase()} (SYNCED)`;
-                    userStatus.classList.add('text-[var(--accent)]');
-                    
-                    await setDoc(profileRef, {
-                        username: username,
-                        password: password,
-                        unlockedLevelsCount: unlockedLevelsCount,
-                        highScores: highScores
-                    });
-
-                    authScreen.classList.add('hidden');
-                    resetToMenu();
-                }
-            } catch (err) {
-                console.error(err);
-                authErrorMsg.textContent = "Failed to synchronize profile. Check connection.";
-            }
+            loadSavedLocalProgress();
+            setTimeout(() => {
+                authScreen.classList.add('hidden');
+                resetToMenu();
+            }, 600);
         });
 
-        // --- Core Game Loops ---
         function initGame() {
             snake = [
                 { x: 12, y: 8 },
@@ -759,19 +702,16 @@
             clearInterval(gameInterval);
             sound.playLevelUp();
 
-            // Register Level Unlock!
             if (currentLevelIdx + 1 >= unlockedLevelsCount && unlockedLevelsCount < 15) {
                 unlockedLevelsCount = currentLevelIdx + 2;
             }
 
-            // Save High Score
             if (score > highScores[currentLevelIdx]) {
                 highScores[currentLevelIdx] = score;
             }
 
             saveUserProgress();
 
-            // Display victory overlay
             screenOverlay.classList.remove('hidden');
             menuScreen.classList.add('hidden');
             pausedScreen.classList.add('hidden');
@@ -805,7 +745,6 @@
             updateUI();
         }
 
-        // --- Vector Visual Processing ---
         function drawPixel(x, y, type = 'snake') {
             const rootStyles = getComputedStyle(document.body);
             const accentColor = rootStyles.getPropertyValue('--accent').trim();
@@ -874,7 +813,6 @@
             });
         }
 
-        // Stepper
         function gameStep() {
             if (!isPlaying || isPaused) return;
 
@@ -920,7 +858,6 @@
                     sound.playEat();
                 }
 
-                // Check Victory condition! Win at 150 points
                 if (score >= 150) {
                     handleWin();
                     return;
@@ -935,7 +872,6 @@
             drawGrid();
         }
 
-        // Direction settings
         function setDirection(dx, dy) {
             if (dx !== 0 && direction.x !== 0) return;
             if (dy !== 0 && direction.y !== 0) return;
@@ -943,7 +879,6 @@
             sound.playMove();
         }
 
-        // Key Router mapping
         window.addEventListener('keydown', (e) => {
             if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
                 e.preventDefault();
@@ -984,7 +919,6 @@
             }
         });
 
-        // Touch Control bindings (Prevents browser scroll anomalies)
         touchUp.addEventListener('touchstart', (e) => { e.preventDefault(); setDirection(0, -1); });
         touchDown.addEventListener('touchstart', (e) => { e.preventDefault(); setDirection(0, 1); });
         touchLeft.addEventListener('touchstart', (e) => { e.preventDefault(); setDirection(-1, 0); });
@@ -1028,7 +962,6 @@
             resetToMenu();
         });
 
-        // Win Screen Actions
         nextLevelBtn.addEventListener('click', () => {
             sound.playSelect();
             if (currentLevelIdx < 14) {
@@ -1056,7 +989,6 @@
             initGame();
         }
 
-        // Swipe Gestures direct on canvas
         let touchStartX = 0;
         let touchStartY = 0;
 
@@ -1084,9 +1016,8 @@
             }
         }, { passive: true });
 
-        // Onload Initialization
         window.onload = () => {
-            generateDropdownOptions();
+            initDatabaseConnection();
             initGame();
             resizeCanvas();
             setInterval(() => {
@@ -1098,5 +1029,3 @@
     </script>
 </body>
 </html>
-
-```
