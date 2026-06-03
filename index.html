@@ -135,8 +135,32 @@
         </div>
     </section>
 
-    <!-- Main Game Display Canvas Box -->
-    <section class="flex-grow w-full max-w-md mx-auto game-screen-bezel rounded-2xl overflow-hidden relative shadow-xl scanlines min-h-0 flex items-center justify-center">
+    <!-- FIXED POSITION: Interface Controls Pad placed ABOVE the Canvas Screen -->
+    <section class="w-full max-w-md mx-auto mb-2 shrink-0 flex items-center justify-between gap-4 bg-white/5 border border-white/10 p-2 rounded-xl">
+        <!-- Quick Control Actions -->
+        <div class="flex flex-col gap-1 shrink-0">
+            <button id="btnPause" class="bg-white/5 border border-white/10 hover:bg-white/10 text-[10px] px-2.5 py-1 rounded font-semibold transition active:scale-95">⏸️ Pause</button>
+            <button id="btnReset" class="bg-white/5 border border-white/10 hover:bg-white/10 text-[10px] px-2.5 py-1 rounded font-semibold transition active:scale-95">🔄 Reset</button>
+        </div>
+
+        <!-- Miniature Tactical Controls D-Pad -->
+        <div class="grid grid-cols-3 gap-1 select-none shrink-0 pr-1">
+            <div></div>
+            <button id="touchUp" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▲</button>
+            <div></div>
+
+            <button id="touchLeft" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">◀</button>
+            <button id="touchAction" class="btn-touch w-9 h-9 bg-[var(--accent)]/10 border border-[var(--accent)]/20 rounded-lg flex items-center justify-center text-[10px] font-bold text-[var(--accent)]">●</button>
+            <button id="touchRight" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▶</button>
+
+            <div></div>
+            <button id="touchDown" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▼</button>
+            <div></div>
+        </div>
+    </section>
+
+    <!-- Main Game Display Canvas Box (Pushed Downward) -->
+    <section class="flex-grow w-full max-w-md mx-auto game-screen-bezel rounded-2xl overflow-hidden relative shadow-xl scanlines min-h-0 flex items-center justify-center mb-2">
         <canvas id="gameCanvas" class="w-full h-full block bg-transparent"></canvas>
         
         <!-- Screen Overlays Matrix -->
@@ -208,30 +232,6 @@
                 </div>
             </div>
 
-        </div>
-    </section>
-
-    <!-- Bottom Interface Controls pad -->
-    <section class="w-full max-w-md mx-auto mt-2 shrink-0 flex items-center justify-between gap-4">
-        <!-- Quick Control Actions -->
-        <div class="flex flex-col gap-1 shrink-0">
-            <button id="btnPause" class="bg-white/5 border border-white/10 hover:bg-white/10 text-[10px] px-2.5 py-1 rounded font-semibold transition active:scale-95">⏸️ Pause</button>
-            <button id="btnReset" class="bg-white/5 border border-white/10 hover:bg-white/10 text-[10px] px-2.5 py-1 rounded font-semibold transition active:scale-95">🔄 Reset</button>
-        </div>
-
-        <!-- Miniature Tactical Controls D-Pad -->
-        <div class="grid grid-cols-3 gap-1 select-none shrink-0 pr-1">
-            <div></div>
-            <button id="touchUp" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▲</button>
-            <div></div>
-
-            <button id="touchLeft" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">◀</button>
-            <button id="touchAction" class="btn-touch w-9 h-9 bg-[var(--accent)]/10 border border-[var(--accent)]/20 rounded-lg flex items-center justify-center text-[10px] font-bold text-[var(--accent)]">●</button>
-            <button id="touchRight" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▶</button>
-
-            <div></div>
-            <button id="touchDown" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▼</button>
-            <div></div>
         </div>
     </section>
 
@@ -409,7 +409,6 @@
         let isCloudEngineAvailable = false;
 
         async function initDatabaseConnection() {
-            // Check if environmental variables exist safely without throwing errors
             if (typeof window.__firebase_config !== 'undefined' && window.__firebase_config) {
                 try {
                     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
@@ -436,7 +435,7 @@
             if (offlineUnlocked) {
                 unlockedLevelsCount = parseInt(offlineUnlocked);
             } else {
-                unlockedLevelsCount = 1; // reset for new local profile names
+                unlockedLevelsCount = 1;
             }
             const offlineHighScores = localStorage.getItem(prefix + 'clean_snake_highscores_v3');
             if (offlineHighScores) {
@@ -587,7 +586,6 @@
             }
         });
 
-        // Profile Selection Portal click handler
         userStatus.addEventListener('click', () => {
             sound.playSelect();
             screenOverlay.classList.remove('hidden');
@@ -624,14 +622,63 @@
             }, 600);
         });
 
+        // REPAIRED: Smart Dynamic Spawn Placement Engine
         function initGame() {
+            const currentLevel = levels[currentLevelIdx];
+            
+            // 1. Scan for a clean starting zone away from any walls
+            let spawnX = 12;
+            let spawnY = 8;
+            let foundSafePlace = false;
+
+            // Spiral/Grid searching sequence to look for an open 3-block horizontal or vertical window
+            for (let r = 0; r < GRID_HEIGHT - 2 && !foundSafePlace; r++) {
+                let testY = Math.floor(GRID_HEIGHT / 2) + (r % 2 === 0 ? r/2 : -Math.ceil(r/2));
+                if (testY < 1 || testY >= GRID_HEIGHT - 1) continue;
+
+                for (let c = 0; c < GRID_WIDTH - 4 && !foundSafePlace; c++) {
+                    let testX = Math.floor(GRID_WIDTH / 2) + (c % 2 === 0 ? c/2 : -Math.ceil(c/2));
+                    if (testX < 3 || testX >= GRID_WIDTH - 2) continue;
+
+                    // Verify these coordinates do not crash into structural walls
+                    const blockClear = !currentLevel.walls.some(w => Math.abs(w.x - testX) <= 2 && w.y === testY);
+                    if (blockClear) {
+                        spawnX = testX;
+                        spawnY = testY;
+                        foundSafePlace = true;
+                    }
+                }
+            }
+
+            // Assemble snake base body structure
             snake = [
-                { x: 12, y: 8 },
-                { x: 11, y: 8 },
-                { x: 10, y: 8 }
+                { x: spawnX, y: spawnY },
+                { x: spawnX - 1, y: spawnY },
+                { x: spawnX - 2, y: spawnY }
             ];
-            direction = { x: 1, y: 0 };
-            nextDirection = { x: 1, y: 0 };
+
+            // 2. Intelligently discover a risk-free launching direction vector
+            const directionsToTry = [
+                { x: 1, y: 0 },  // Right
+                { x: -1, y: 0 }, // Left
+                { x: 0, y: -1 }, // Up
+                { x: 0, y: 1 }   // Down
+            ];
+
+            let safeDir = { x: 1, y: 0 };
+            for (let d of directionsToTry) {
+                let lookAheadX = spawnX + d.x;
+                let lookAheadY = spawnY + d.y;
+                const pathIsBlocked = currentLevel.walls.some(w => w.x === lookAheadX && w.y === lookAheadY);
+                if (!pathIsBlocked) {
+                    safeDir = d;
+                    break;
+                }
+            }
+
+            direction = { ...safeDir };
+            nextDirection = { ...safeDir };
+            
             score = 0;
             isPaused = false;
             
