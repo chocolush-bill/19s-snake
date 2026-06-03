@@ -1,0 +1,1102 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>19s Snake - Elegance</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=VT323&display=swap');
+
+        /* Custom Elegant Themes */
+        .theme-jade {
+            --bg-base: #0a0d14;
+            --panel-bg: rgba(20, 26, 38, 0.45);
+            --accent: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.2);
+            --screen-bg: #04060a;
+            --text-base: #f8fafc;
+            --text-mute: #64748b;
+            --wall: #059669;
+            --food: #f43f5e;
+            --golden: #fbbf24;
+        }
+
+        .theme-fuchsia {
+            --bg-base: #0d0614;
+            --panel-bg: rgba(30, 15, 45, 0.45);
+            --accent: #ec4899;
+            --accent-glow: rgba(236, 72, 153, 0.2);
+            --screen-bg: #06020b;
+            --text-base: #fdf2f8;
+            --text-mute: #86198f;
+            --wall: #d946ef;
+            --food: #0ea5e9;
+            --golden: #fbbf24;
+        }
+
+        .theme-platinum {
+            --bg-base: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.45);
+            --accent: #f8fafc;
+            --accent-glow: rgba(248, 250, 252, 0.15);
+            --screen-bg: #020617;
+            --text-base: #f8fafc;
+            --text-mute: #64748b;
+            --wall: #475569;
+            --food: #ef4444;
+            --golden: #eab308;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-base);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background-color 0.3s ease;
+            touch-action: none;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .lcd-font {
+            font-family: 'VT323', monospace;
+        }
+
+        /* Ambient scanlines on screen */
+        .scanlines::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%);
+            background-size: 100% 4px;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        /* Small touch targets transitions */
+        .btn-touch {
+            transition: all 0.1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-touch:active {
+            transform: scale(0.9);
+            background-color: var(--accent) !important;
+            color: #000000 !important;
+        }
+    </style>
+</head>
+<body class="theme-jade flex flex-col h-screen overflow-hidden px-4 py-2 sm:py-4">
+
+    <!-- Header Block (Tiny & Clean) -->
+    <header class="flex justify-between items-center w-full max-w-md mx-auto mb-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+            <span class="text-md">🐍</span>
+            <div>
+                <span class="text-xs font-black tracking-wider text-[var(--accent)] uppercase">19s SNAKE</span>
+                <!-- Cloud Save Status -->
+                <span id="userStatus" class="text-[8px] text-slate-500 font-bold block hover:text-[var(--accent)] cursor-pointer">👤 GUEST (TAP TO SYNC)</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <select id="themeSelector" class="bg-white/5 text-[10px] text-white/80 border border-white/10 rounded px-1 py-0.5 focus:outline-none font-bold">
+                <option value="theme-jade" class="bg-slate-950 text-emerald-400">Jade</option>
+                <option value="theme-fuchsia" class="bg-slate-950 text-pink-400">Fuchsia</option>
+                <option value="theme-platinum" class="bg-slate-950 text-slate-100">Platinum</option>
+            </select>
+            <button id="soundToggle" class="bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded p-1 text-[10px] transition">
+                <span id="soundIcon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Consolidated Status & Selectors Bar -->
+    <section class="w-full max-w-md mx-auto bg-white/5 border border-white/10 rounded-xl p-2 mb-2 shrink-0 flex items-center justify-between text-xs">
+        <!-- Level Nav & Dropdown -->
+        <div class="flex items-center gap-1">
+            <button id="lvlPrev" class="w-5 h-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded flex items-center justify-center font-bold text-[var(--accent)]">&lt;</button>
+            <select id="levelDropdown" class="bg-transparent font-bold text-[11px] text-white border-none focus:ring-0 cursor-pointer focus:outline-none max-w-[110px] sm:max-w-none">
+                <!-- Populated dynamically -->
+            </select>
+            <button id="lvlNext" class="w-5 h-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded flex items-center justify-center font-bold text-[var(--accent)]">&gt;</button>
+        </div>
+
+        <!-- Scores and Target Info -->
+        <div class="flex items-center gap-2 font-mono text-[9px] sm:text-xs">
+            <div>
+                <span class="text-slate-500 font-sans text-[8px] uppercase">SCORE</span>
+                <span id="liveScore" class="lcd-font text-md text-[var(--accent)] ml-1 font-bold">0000</span>
+                <span class="text-slate-500 font-sans text-[8px]">/150</span>
+            </div>
+            <div class="border-l border-white/10 pl-2">
+                <span class="text-slate-500 font-sans text-[8px] uppercase">BEST</span>
+                <span id="liveHiScore" class="lcd-font text-md text-slate-300 ml-1 font-bold">0000</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Arcade Viewport Bezel -->
+    <section class="flex-grow w-full max-w-md mx-auto game-screen-bezel rounded-2xl overflow-hidden relative shadow-xl scanlines min-h-0 flex items-center justify-center">
+        <canvas id="gameCanvas" class="w-full h-full block bg-transparent"></canvas>
+        
+        <!-- Screen Overlays -->
+        <div id="screenOverlay" class="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-4 text-center z-10">
+            
+            <!-- Minimal Menu -->
+            <div id="menuScreen" class="flex flex-col items-center gap-2 max-w-xs">
+                <h2 class="lcd-font text-4xl font-extrabold tracking-widest text-[var(--accent)] animate-pulse">SNAKE 19s</h2>
+                <p class="text-[10px] text-slate-400">Score <strong class="text-[var(--accent)]">150 points</strong> to win and unlock the next layout!</p>
+                
+                <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded px-2 py-0.5 text-[9px]">
+                    <span class="text-slate-500">Edge Wrap:</span>
+                    <button id="toggleWrapBtn" class="text-[var(--accent)] font-bold">ENABLED</button>
+                </div>
+
+                <button id="startBtn" class="mt-2 px-6 py-1.5 rounded-lg bg-[var(--accent)] text-black font-extrabold text-xs tracking-wider active:scale-95 transition">
+                    START GAME
+                </button>
+            </div>
+
+            <!-- Paused Screen -->
+            <div id="pausedScreen" class="hidden flex flex-col items-center gap-2">
+                <h3 class="lcd-font text-3xl font-bold tracking-wider text-[var(--accent)]">PAUSED</h3>
+                <button id="resumeBtn" class="px-4 py-1 rounded-lg bg-[var(--accent)] text-black font-bold text-xs">RESUME</button>
+            </div>
+
+            <!-- Game Over Screen -->
+            <div id="gameOverScreen" class="hidden flex flex-col items-center gap-2">
+                <h3 class="lcd-font text-3xl font-bold text-rose-500">GAME OVER</h3>
+                <p class="text-xs">Final Score: <span id="finalScore" class="lcd-font text-lg text-[var(--accent)]">0000</span></p>
+                <p id="newRecordBanner" class="text-[9px] font-bold text-amber-400 uppercase hidden">★ NEW RECORD! ★</p>
+                
+                <div class="flex gap-2 mt-1">
+                    <button id="restartBtn" class="px-4 py-1 rounded bg-[var(--accent)] text-black font-bold text-xs">RETRY</button>
+                    <button id="menuHomeBtn" class="px-4 py-1 rounded bg-white/10 text-white text-xs">MENU</button>
+                </div>
+            </div>
+
+            <!-- LEVEL VICTORY / WIN Screen -->
+            <div id="victoryScreen" class="hidden flex flex-col items-center gap-2">
+                <h3 class="lcd-font text-3xl font-bold text-emerald-400 animate-bounce">LEVEL CLEARED!</h3>
+                <p class="text-xs text-slate-300">You scored 150 points! Next level is unlocked.</p>
+                <div class="flex gap-2 mt-2">
+                    <button id="nextLevelBtn" class="px-5 py-1.5 rounded bg-[var(--accent)] text-black font-bold text-xs">NEXT LEVEL</button>
+                    <button id="victoryMenuBtn" class="px-4 py-1.5 rounded bg-white/10 text-white text-xs">MENU</button>
+                </div>
+            </div>
+
+            <!-- Auth/Profile Modal Overlaid On Screen -->
+            <div id="authScreen" class="hidden flex flex-col items-center gap-3 bg-slate-900/95 border border-white/10 p-4 rounded-xl max-w-xs w-full">
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-xs font-bold text-[var(--accent)] uppercase">Cloud Sync Profile</span>
+                    <button id="closeAuthBtn" class="text-slate-400 hover:text-white text-xs">✕</button>
+                </div>
+                <p class="text-[9px] text-slate-400 leading-tight">Enter a name and password to sync and protect your level unlocks and records across devices.</p>
+                <div class="w-full space-y-2 text-left">
+                    <div>
+                        <label class="text-[9px] text-slate-500 block uppercase">Username</label>
+                        <input id="authUsername" type="text" class="w-full bg-black/50 border border-white/15 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-[var(--accent)]" placeholder="e.g. Player1">
+                    </div>
+                    <div>
+                        <label class="text-[9px] text-slate-500 block uppercase">Password</label>
+                        <input id="authPassword" type="password" class="w-full bg-black/50 border border-white/15 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-[var(--accent)]" placeholder="Your password">
+                    </div>
+                    <span id="authErrorMsg" class="text-[9px] text-rose-500 block leading-tight"></span>
+                </div>
+                <div class="flex w-full gap-2 mt-1">
+                    <button id="authSubmitBtn" class="flex-grow bg-[var(--accent)] text-black font-bold text-xs py-1.5 rounded active:scale-95 transition">SIGN IN / JOIN</button>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Bottom Interface Controls strip -->
+    <section class="w-full max-w-md mx-auto mt-2 shrink-0 flex items-center justify-between gap-4">
+        <!-- Quick Control Actions -->
+        <div class="flex flex-col gap-1 shrink-0">
+            <button id="btnPause" class="bg-white/5 border border-white/10 hover:bg-white/10 text-[10px] px-2.5 py-1 rounded font-semibold transition active:scale-95">⏸️ Pause</button>
+            <button id="btnReset" class="bg-white/5 border border-white/10 hover:bg-white/10 text-[10px] px-2.5 py-1 rounded font-semibold transition active:scale-95">🔄 Reset</button>
+        </div>
+
+        <!-- Miniature Tactical D-Pad -->
+        <div class="grid grid-cols-3 gap-1 select-none shrink-0 pr-1">
+            <div></div>
+            <button id="touchUp" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▲</button>
+            <div></div>
+
+            <button id="touchLeft" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">◀</button>
+            <button id="touchAction" class="btn-touch w-9 h-9 bg-[var(--accent)]/10 border border-[var(--accent)]/20 rounded-lg flex items-center justify-center text-[10px] font-bold text-[var(--accent)]">●</button>
+            <button id="touchRight" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▶</button>
+
+            <div></div>
+            <button id="touchDown" class="btn-touch w-9 h-9 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-xs text-white">▼</button>
+            <div></div>
+        </div>
+    </section>
+
+    <!-- Firebase Integration and Retro Engine Modules -->
+    <script type="module">
+        // Firebase modules from gstatic (Standardized v11 imports)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Retro Sound Board ---
+        class RetroSound {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            playTone(frequency, duration, type = 'square', volume = 0.05) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gainNode = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = frequency;
+                gainNode.gain.setValueAtTime(volume, this.ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+                osc.connect(gainNode);
+                gainNode.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+            playEat() {
+                this.playTone(850, 0.08, 'sine', 0.1);
+                setTimeout(() => this.playTone(1250, 0.1, 'sine', 0.1), 50);
+            }
+            playGoldenEat() {
+                this.playTone(900, 0.05, 'triangle', 0.12);
+                setTimeout(() => this.playTone(1400, 0.05, 'triangle', 0.12), 40);
+                setTimeout(() => this.playTone(1900, 0.12, 'triangle', 0.12), 80);
+            }
+            playMove() {
+                this.playTone(180, 0.01, 'triangle', 0.02);
+            }
+            playDead() {
+                this.playTone(280, 0.12, 'sawtooth', 0.15);
+                setTimeout(() => this.playTone(140, 0.3, 'sawtooth', 0.15), 120);
+            }
+            playLevelUp() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => {
+                        this.playTone(freq, 0.1, 'sine', 0.12);
+                    }, idx * 80);
+                });
+            }
+            playSelect() {
+                this.playTone(600, 0.03, 'square', 0.06);
+            }
+        }
+
+        const sound = new RetroSound();
+
+        // --- 15 Levels Database Map Layouts ---
+        const levels = [
+            { name: "1. CLASSIC OPEN", speed: 130, walls: [] },
+            { name: "2. THE INNER BOX", speed: 120, walls: [
+                ...Array.from({length: 8}, (_, i) => ({x: 4+i, y: 4})),
+                ...Array.from({length: 8}, (_, i) => ({x: 16+i, y: 4})),
+                ...Array.from({length: 8}, (_, i) => ({x: 4+i, y: 11})),
+                ...Array.from({length: 8}, (_, i) => ({x: 16+i, y: 11})),
+                ...Array.from({length: 3}, (_, i) => ({x: 4, y: 5+i})),
+                ...Array.from({length: 3}, (_, i) => ({x: 23, y: 5+i}))
+            ]},
+            { name: "3. TWIN PILLARS", speed: 110, walls: [
+                ...Array.from({length: 8}, (_, i) => ({x: 8, y: 4+i})),
+                ...Array.from({length: 8}, (_, i) => ({x: 19, y: 4+i}))
+            ]},
+            { name: "4. CORNER GUARDS", speed: 100, walls: [
+                {x: 2, y: 2}, {x: 3, y: 2}, {x: 2, y: 3},
+                {x: 25, y: 2}, {x: 24, y: 2}, {x: 25, y: 3},
+                {x: 2, y: 13}, {x: 3, y: 13}, {x: 2, y: 12},
+                {x: 25, y: 13}, {x: 24, y: 13}, {x: 25, y: 12},
+                {x: 13, y: 8}, {x: 14, y: 8}
+            ]},
+            { name: "5. THE CROSSROADS", speed: 95, walls: [
+                ...Array.from({length: 10}, (_, i) => ({x: 9+i, y: 7})),
+                ...Array.from({length: 6}, (_, i) => ({x: 14, y: 4+i}))
+            ]},
+            { name: "6. ZIGZAG LANE", speed: 90, walls: [
+                ...Array.from({length: 18}, (_, i) => ({x: 2+i, y: 4})),
+                ...Array.from({length: 18}, (_, i) => ({x: 8+i, y: 11}))
+            ]},
+            { name: "7. CELL BLOCKS", speed: 85, walls: [
+                {x: 6, y: 3}, {x: 6, y: 4}, {x: 6, y: 5},
+                {x: 21, y: 3}, {x: 21, y: 4}, {x: 21, y: 5},
+                {x: 6, y: 10}, {x: 6, y: 11}, {x: 6, y: 12},
+                {x: 21, y: 10}, {x: 21, y: 11}, {x: 21, y: 12},
+                ...Array.from({length: 10}, (_, i) => ({x: 9+i, y: 7}))
+            ]},
+            { name: "8. HORIZONTAL WALLS", speed: 80, walls: [
+                ...Array.from({length: 22}, (_, i) => ({x: 3+i, y: 3})),
+                ...Array.from({length: 22}, (_, i) => ({x: 3+i, y: 7})),
+                ...Array.from({length: 22}, (_, i) => ({x: 3+i, y: 12}))
+            ]},
+            { name: "9. SPATIAL MAZE", speed: 75, walls: [
+                ...Array.from({length: 12}, (_, i) => ({x: i, y: 5})),
+                ...Array.from({length: 12}, (_, i) => ({x: 16+i, y: 10})),
+                ...Array.from({length: 6}, (_, i) => ({x: 13, y: i})),
+                ...Array.from({length: 6}, (_, i) => ({x: 14, y: 10+i}))
+            ]},
+            { name: "10. NOSTALGIA FORTRESS", speed: 70, walls: [
+                ...Array.from({length: 10}, (_, i) => ({x: 1+i, y: 1})),
+                ...Array.from({length: 10}, (_, i) => ({x: 17+i, y: 1})),
+                ...Array.from({length: 10}, (_, i) => ({x: 1+i, y: 14})),
+                ...Array.from({length: 10}, (_, i) => ({x: 17+i, y: 14})),
+                ...Array.from({length: 14}, (_, i) => ({x: 1, y: 1+i})),
+                ...Array.from({length: 14}, (_, i) => ({x: 26, y: 1+i})),
+                {x: 13, y: 6}, {x: 14, y: 6}, {x: 13, y: 9}, {x: 14, y: 9}
+            ]},
+            { name: "11. HOURGLASS TEMPLE", speed: 70, walls: [
+                ...Array.from({length: 6}, (_, i) => ({x: i, y: i})),
+                ...Array.from({length: 6}, (_, i) => ({x: 27-i, y: i})),
+                ...Array.from({length: 6}, (_, i) => ({x: i, y: 15-i})),
+                ...Array.from({length: 6}, (_, i) => ({x: 27-i, y: 15-i})),
+                {x: 13, y: 7}, {x: 14, y: 7}, {x: 13, y: 8}, {x: 14, y: 8}
+            ]},
+            { name: "12. THE SPIRAL LOOP", speed: 65, walls: [
+                ...Array.from({length: 20}, (_, i) => ({x: 4+i, y: 3})),
+                ...Array.from({length: 10}, (_, i) => ({x: 23, y: 4+i})),
+                ...Array.from({length: 16}, (_, i) => ({x: 8+i, y: 12})),
+                ...Array.from({length: 6}, (_, i) => ({x: 8, y: 6+i})),
+                ...Array.from({length: 8}, (_, i) => ({x: 11+i, y: 7}))
+            ]},
+            { name: "13. TRIPLE THREAT", speed: 65, walls: [
+                ...Array.from({length: 14}, (_, i) => ({x: 1, y: 1+i})),
+                ...Array.from({length: 14}, (_, i) => ({x: 13, y: 1+i})),
+                ...Array.from({length: 14}, (_, i) => ({x: 26, y: 1+i}))
+            ]},
+            { name: "14. MINEFIELD", speed: 60, walls: [
+                {x: 3, y: 3}, {x: 7, y: 12}, {x: 11, y: 2}, {x: 19, y: 13},
+                {x: 23, y: 4}, {x: 5, y: 9}, {x: 16, y: 11}, {x: 22, y: 10},
+                {x: 14, y: 5}, {x: 9, y: 6}, {x: 25, y: 14}, {x: 2, y: 14}
+            ]},
+            { name: "15. THE NEXUS MAZE", speed: 55, walls: [
+                ...Array.from({length: 28}, (_, i) => ({x: i, y: 0})),
+                ...Array.from({length: 28}, (_, i) => ({x: i, y: 15})),
+                ...Array.from({length: 16}, (_, i) => ({x: 0, y: i})),
+                ...Array.from({length: 16}, (_, i) => ({x: 27, y: i})),
+                {x: 6, y: 5}, {x: 6, y: 10}, {x: 21, y: 5}, {x: 21, y: 10}
+            ]}
+        ];
+
+        // --- State Variables ---
+        let currentLevelIdx = 0;
+        let unlockedLevelsCount = 1; // Start with only 1 unlocked
+        let score = 0;
+        let highScores = Array(15).fill(0);
+        let snake = [];
+        let direction = { x: 1, y: 0 };
+        let nextDirection = { x: 1, y: 0 };
+        let food = { x: 0, y: 0, type: 'normal' };
+        let wallWrapEnabled = true;
+        let isPlaying = false;
+        let isPaused = false;
+        let gameInterval = null;
+
+        const GRID_WIDTH = 28;
+        const GRID_HEIGHT = 16;
+        let TILE_SIZE = 10;
+
+        // Current Active Sync Profile
+        let activeProfile = null; // { username: "", password: "" }
+
+        // --- Firebase Integration Setup (Rule 1 & Rule 3 compliant) ---
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        let fbUser = null;
+
+        // Rule 3: Auth Before Queries
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+        initAuth();
+
+        onAuthStateChanged(auth, (user) => {
+            fbUser = user;
+        });
+
+        // Save progress to cloud or locally
+        async function saveUserProgress() {
+            // Always update local storage first so offline progress works too
+            localStorage.setItem('clean_snake_scores_unlocked_v2', unlockedLevelsCount);
+            localStorage.setItem('clean_snake_highscores_v2', JSON.stringify(highScores));
+
+            if (fbUser && activeProfile) {
+                // Rule 1 Compliance: Use precise public config collection to sync profiles
+                const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', activeProfile.username.toLowerCase());
+                try {
+                    await setDoc(profileRef, {
+                        username: activeProfile.username,
+                        password: activeProfile.password,
+                        unlockedLevelsCount: unlockedLevelsCount,
+                        highScores: highScores
+                    });
+                } catch (e) {
+                    console.error("Firestore sync write failed: ", e);
+                }
+            }
+        }
+
+        // Load Offline Progress initially
+        const offlineUnlocked = localStorage.getItem('clean_snake_scores_unlocked_v2');
+        if (offlineUnlocked) {
+            unlockedLevelsCount = parseInt(offlineUnlocked);
+        }
+        const offlineHighScores = localStorage.getItem('clean_snake_highscores_v2');
+        if (offlineHighScores) {
+            highScores = JSON.parse(offlineHighScores);
+        }
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const themeSelector = document.getElementById('themeSelector');
+        const soundToggle = document.getElementById('soundToggle');
+        const soundIcon = document.getElementById('soundIcon');
+        const levelDropdown = document.getElementById('levelDropdown');
+        const liveScore = document.getElementById('liveScore');
+        const liveHiScore = document.getElementById('liveHiScore');
+        
+        const screenOverlay = document.getElementById('screenOverlay');
+        const menuScreen = document.getElementById('menuScreen');
+        const pausedScreen = document.getElementById('pausedScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const victoryScreen = document.getElementById('victoryScreen');
+        const authScreen = document.getElementById('authScreen');
+        
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const menuHomeBtn = document.getElementById('menuHomeBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const toggleWrapBtn = document.getElementById('toggleWrapBtn');
+        const btnPause = document.getElementById('btnPause');
+        const btnReset = document.getElementById('btnReset');
+        const lvlPrev = document.getElementById('lvlPrev');
+        const lvlNext = document.getElementById('lvlNext');
+
+        const touchUp = document.getElementById('touchUp');
+        const touchDown = document.getElementById('touchDown');
+        const touchLeft = document.getElementById('touchLeft');
+        const touchRight = document.getElementById('touchRight');
+        const touchAction = document.getElementById('touchAction');
+
+        const userStatus = document.getElementById('userStatus');
+        const closeAuthBtn = document.getElementById('closeAuthBtn');
+        const authSubmitBtn = document.getElementById('authSubmitBtn');
+        const authUsernameInput = document.getElementById('authUsername');
+        const authPasswordInput = document.getElementById('authPassword');
+        const authErrorMsg = document.getElementById('authErrorMsg');
+
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
+        const victoryMenuBtn = document.getElementById('victoryMenuBtn');
+
+        // --- Render Dropdown based on Locks ---
+        function generateDropdownOptions() {
+            levelDropdown.innerHTML = '';
+            levels.forEach((lvl, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                const isLocked = idx >= unlockedLevelsCount;
+                opt.textContent = isLocked ? `🔒 ${lvl.name}` : lvl.name;
+                opt.disabled = isLocked;
+                opt.className = "bg-slate-950 text-white";
+                levelDropdown.appendChild(opt);
+            });
+            levelDropdown.value = currentLevelIdx;
+        }
+
+        levelDropdown.addEventListener('change', (e) => {
+            currentLevelIdx = parseInt(e.target.value);
+            sound.playSelect();
+            initGame();
+            if (isPlaying) startGame();
+        });
+
+        // Sizing & scaling
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            const scaleX = canvas.width / GRID_WIDTH;
+            const scaleY = canvas.height / GRID_HEIGHT;
+            TILE_SIZE = Math.min(scaleX, scaleY);
+            
+            drawGrid();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Styling Controls
+        function applyTheme(theme) {
+            document.body.className = "flex flex-col h-screen overflow-hidden " + theme;
+            themeSelector.value = theme;
+            drawGrid();
+        }
+
+        themeSelector.addEventListener('change', (e) => {
+            applyTheme(e.target.value);
+            sound.playSelect();
+        });
+
+        soundToggle.addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            soundIcon.textContent = sound.enabled ? "🔊" : "🔇";
+            sound.playSelect();
+        });
+
+        toggleWrapBtn.addEventListener('click', () => {
+            wallWrapEnabled = !wallWrapEnabled;
+            sound.playSelect();
+            toggleWrapBtn.textContent = wallWrapEnabled ? "ENABLED" : "DISABLED";
+        });
+
+        // Next & Prev Level Buttons (Skips locks safely)
+        lvlPrev.addEventListener('click', () => {
+            sound.playSelect();
+            if (currentLevelIdx > 0) {
+                currentLevelIdx--;
+                levelDropdown.value = currentLevelIdx;
+                initGame();
+                if (isPlaying) startGame();
+            }
+        });
+
+        lvlNext.addEventListener('click', () => {
+            sound.playSelect();
+            if (currentLevelIdx < levels.length - 1 && currentLevelIdx < unlockedLevelsCount - 1) {
+                currentLevelIdx++;
+                levelDropdown.value = currentLevelIdx;
+                initGame();
+                if (isPlaying) startGame();
+            }
+        });
+
+        // --- Cloud Profile / Register Mechanism ---
+        userStatus.addEventListener('click', () => {
+            sound.playSelect();
+            // Open minimalist Auth panel
+            screenOverlay.classList.remove('hidden');
+            menuScreen.classList.add('hidden');
+            pausedScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            authScreen.classList.remove('hidden');
+            authErrorMsg.textContent = "";
+        });
+
+        closeAuthBtn.addEventListener('click', () => {
+            sound.playSelect();
+            authScreen.classList.add('hidden');
+            resetToMenu();
+        });
+
+        authSubmitBtn.addEventListener('click', async () => {
+            sound.playSelect();
+            const username = authUsernameInput.value.trim();
+            const password = authPasswordInput.value.trim();
+
+            if (!username || !password) {
+                authErrorMsg.textContent = "Please fill in all credentials.";
+                return;
+            }
+
+            if (!fbUser) {
+                authErrorMsg.textContent = "Connecting to database... Please retry in a second.";
+                return;
+            }
+
+            authErrorMsg.textContent = "Syncing...";
+
+            // Access user document safely using Rule 1 path
+            const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', username.toLowerCase());
+            
+            try {
+                const profileSnap = await getDoc(profileRef);
+                if (profileSnap.exists()) {
+                    const data = profileSnap.data();
+                    if (data.password === password) {
+                        // Password correct! Load progress
+                        activeProfile = { username, password };
+                        unlockedLevelsCount = Math.max(unlockedLevelsCount, data.unlockedLevelsCount || 1);
+                        
+                        // Merge high scores safely
+                        if (data.highScores && Array.isArray(data.highScores)) {
+                            for (let i = 0; i < 15; i++) {
+                                highScores[i] = Math.max(highScores[i], data.highScores[i] || 0);
+                            }
+                        }
+                        
+                        userStatus.textContent = `👤 ${username.toUpperCase()} (SYNCED)`;
+                        userStatus.classList.add('text-[var(--accent)]');
+                        
+                        saveUserProgress(); // Re-sync progress back up
+                        authScreen.classList.add('hidden');
+                        generateDropdownOptions();
+                        resetToMenu();
+                    } else {
+                        authErrorMsg.textContent = "Incorrect password for this username.";
+                    }
+                } else {
+                    // Profile does not exist, so register/create automatically!
+                    activeProfile = { username, password };
+                    userStatus.textContent = `👤 ${username.toUpperCase()} (SYNCED)`;
+                    userStatus.classList.add('text-[var(--accent)]');
+                    
+                    await setDoc(profileRef, {
+                        username: username,
+                        password: password,
+                        unlockedLevelsCount: unlockedLevelsCount,
+                        highScores: highScores
+                    });
+
+                    authScreen.classList.add('hidden');
+                    resetToMenu();
+                }
+            } catch (err) {
+                console.error(err);
+                authErrorMsg.textContent = "Failed to synchronize profile. Check connection.";
+            }
+        });
+
+        // --- Core Game Loops ---
+        function initGame() {
+            snake = [
+                { x: 12, y: 8 },
+                { x: 11, y: 8 },
+                { x: 10, y: 8 }
+            ];
+            direction = { x: 1, y: 0 };
+            nextDirection = { x: 1, y: 0 };
+            score = 0;
+            isPaused = false;
+            
+            spawnFood();
+            updateUI();
+            drawGrid();
+        }
+
+        function updateUI() {
+            liveScore.textContent = String(score).padStart(4, '0');
+            liveHiScore.textContent = String(highScores[currentLevelIdx]).padStart(4, '0');
+            generateDropdownOptions();
+        }
+
+        function spawnFood() {
+            const currentLevel = levels[currentLevelIdx];
+            let valid = false;
+            let attempts = 0;
+
+            while (!valid && attempts < 1000) {
+                attempts++;
+                const fx = Math.floor(Math.random() * GRID_WIDTH);
+                const fy = Math.floor(Math.random() * GRID_HEIGHT);
+
+                const hitSnake = snake.some(segment => segment.x === fx && segment.y === fy);
+                const hitWall = currentLevel.walls.some(wall => wall.x === fx && wall.y === fy);
+
+                if (!hitSnake && !hitWall) {
+                    food.x = fx;
+                    food.y = fy;
+                    food.type = (Math.random() < 0.15 && currentLevelIdx >= 1) ? 'golden' : 'normal';
+                    valid = true;
+                }
+            }
+        }
+
+        function startGame() {
+            sound.init();
+            initGame();
+            isPlaying = true;
+            screenOverlay.classList.add('hidden');
+            
+            if (gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(gameStep, levels[currentLevelIdx].speed);
+            sound.playSelect();
+        }
+
+        function pauseGame() {
+            if (!isPlaying) return;
+            isPaused = !isPaused;
+            sound.playSelect();
+            if (isPaused) {
+                screenOverlay.classList.remove('hidden');
+                menuScreen.classList.add('hidden');
+                gameOverScreen.classList.add('hidden');
+                victoryScreen.classList.add('hidden');
+                pausedScreen.classList.remove('hidden');
+                clearInterval(gameInterval);
+            } else {
+                screenOverlay.classList.add('hidden');
+                pausedScreen.classList.add('hidden');
+                gameInterval = setInterval(gameStep, levels[currentLevelIdx].speed);
+            }
+        }
+
+        function handleWin() {
+            isPlaying = false;
+            clearInterval(gameInterval);
+            sound.playLevelUp();
+
+            // Register Level Unlock!
+            if (currentLevelIdx + 1 >= unlockedLevelsCount && unlockedLevelsCount < 15) {
+                unlockedLevelsCount = currentLevelIdx + 2;
+            }
+
+            // Save High Score
+            if (score > highScores[currentLevelIdx]) {
+                highScores[currentLevelIdx] = score;
+            }
+
+            saveUserProgress();
+
+            // Display victory overlay
+            screenOverlay.classList.remove('hidden');
+            menuScreen.classList.add('hidden');
+            pausedScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            victoryScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        function handleDeath() {
+            isPlaying = false;
+            clearInterval(gameInterval);
+            sound.playDead();
+
+            let isNewRecord = false;
+            if (score > highScores[currentLevelIdx]) {
+                highScores[currentLevelIdx] = score;
+                isNewRecord = true;
+            }
+
+            saveUserProgress();
+
+            document.getElementById('finalScore').textContent = String(score).padStart(4, '0');
+            const recordBanner = document.getElementById('newRecordBanner');
+            recordBanner.classList.toggle('hidden', !isNewRecord);
+
+            screenOverlay.classList.remove('hidden');
+            menuScreen.classList.add('hidden');
+            pausedScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+            updateUI();
+        }
+
+        // --- Vector Visual Processing ---
+        function drawPixel(x, y, type = 'snake') {
+            const rootStyles = getComputedStyle(document.body);
+            const accentColor = rootStyles.getPropertyValue('--accent').trim();
+            const wallColor = rootStyles.getPropertyValue('--wall').trim();
+            const foodColor = rootStyles.getPropertyValue('--food').trim();
+            const goldenColor = rootStyles.getPropertyValue('--golden').trim();
+
+            const startOffsetX = (canvas.width - (GRID_WIDTH * TILE_SIZE)) / 2;
+            const startOffsetY = (canvas.height - (GRID_HEIGHT * TILE_SIZE)) / 2;
+
+            const px = startOffsetX + (x * TILE_SIZE) + 1;
+            const py = startOffsetY + (y * TILE_SIZE) + 1;
+            const size = TILE_SIZE - 2;
+
+            if (type === 'snake') {
+                ctx.fillStyle = accentColor;
+                ctx.beginPath();
+                ctx.roundRect(px, py, size, size, 3);
+                ctx.fill();
+
+                if (snake[0].x === x && snake[0].y === y) {
+                    ctx.fillStyle = '#000000';
+                    ctx.beginPath();
+                    ctx.arc(px + size * 0.3, py + size * 0.3, size * 0.12, 0, Math.PI * 2);
+                    ctx.arc(px + size * 0.7, py + size * 0.3, size * 0.12, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (type === 'apple') {
+                ctx.fillStyle = foodColor;
+                ctx.beginPath();
+                ctx.arc(px + size/2, py + size/2, size/2.3, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (type === 'golden') {
+                ctx.fillStyle = goldenColor;
+                ctx.beginPath();
+                ctx.arc(px + size/2, py + size/2, size/2, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (type === 'wall') {
+                ctx.fillStyle = wallColor;
+                ctx.beginPath();
+                ctx.roundRect(px, py, size, size, 1.5);
+                ctx.fill();
+            }
+        }
+
+        function drawGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const currentLevel = levels[currentLevelIdx];
+
+            currentLevel.walls.forEach(wall => {
+                drawPixel(wall.x, wall.y, 'wall');
+            });
+
+            if (food.type === 'golden') {
+                if (Math.floor(Date.now() / 150) % 2 === 0) {
+                    drawPixel(food.x, food.y, 'golden');
+                } else {
+                    drawPixel(food.x, food.y, 'apple');
+                }
+            } else {
+                drawPixel(food.x, food.y, 'apple');
+            }
+
+            snake.forEach(segment => {
+                drawPixel(segment.x, segment.y, 'snake');
+            });
+        }
+
+        // Stepper
+        function gameStep() {
+            if (!isPlaying || isPaused) return;
+
+            direction = nextDirection;
+
+            let nextX = snake[0].x + direction.x;
+            let nextY = snake[0].y + direction.y;
+
+            if (wallWrapEnabled) {
+                if (nextX < 0) nextX = GRID_WIDTH - 1;
+                if (nextX >= GRID_WIDTH) nextX = 0;
+                if (nextY < 0) nextY = GRID_HEIGHT - 1;
+                if (nextY >= GRID_HEIGHT) nextY = 0;
+            } else {
+                if (nextX < 0 || nextX >= GRID_WIDTH || nextY < 0 || nextY >= GRID_HEIGHT) {
+                    handleDeath();
+                    return;
+                }
+            }
+
+            const currentLevel = levels[currentLevelIdx];
+            const hitWall = currentLevel.walls.some(wall => wall.x === nextX && wall.y === nextY);
+            if (hitWall) {
+                handleDeath();
+                return;
+            }
+
+            const hitSelf = snake.slice(0, -1).some(segment => segment.x === nextX && segment.y === nextY);
+            if (hitSelf) {
+                handleDeath();
+                return;
+            }
+
+            const newHead = { x: nextX, y: nextY };
+            snake.unshift(newHead);
+
+            if (nextX === food.x && nextY === food.y) {
+                if (food.type === 'golden') {
+                    score += 50;
+                    sound.playGoldenEat();
+                } else {
+                    score += 10;
+                    sound.playEat();
+                }
+
+                // Check Victory condition! Win at 150 points
+                if (score >= 150) {
+                    handleWin();
+                    return;
+                }
+
+                spawnFood();
+                updateUI();
+            } else {
+                snake.pop();
+            }
+
+            drawGrid();
+        }
+
+        // Direction settings
+        function setDirection(dx, dy) {
+            if (dx !== 0 && direction.x !== 0) return;
+            if (dy !== 0 && direction.y !== 0) return;
+            nextDirection = { x: dx, y: dy };
+            sound.playMove();
+        }
+
+        // Key Router mapping
+        window.addEventListener('keydown', (e) => {
+            if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            if (!isPlaying) {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    if (gameOverScreen.classList.contains('hidden') && victoryScreen.classList.contains('hidden')) {
+                        startGame();
+                    } else {
+                        resetToMenu();
+                    }
+                }
+                return;
+            }
+
+            switch (e.code) {
+                case 'ArrowUp':
+                case 'KeyW':
+                    setDirection(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 'KeyS':
+                    setDirection(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'KeyA':
+                    setDirection(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'KeyD':
+                    setDirection(1, 0);
+                    break;
+                case 'Space':
+                case 'Escape':
+                    pauseGame();
+                    break;
+            }
+        });
+
+        // Touch Control bindings (Prevents browser scroll anomalies)
+        touchUp.addEventListener('touchstart', (e) => { e.preventDefault(); setDirection(0, -1); });
+        touchDown.addEventListener('touchstart', (e) => { e.preventDefault(); setDirection(0, 1); });
+        touchLeft.addEventListener('touchstart', (e) => { e.preventDefault(); setDirection(-1, 0); });
+        touchRight.addEventListener('touchstart', (e) => { e.preventDefault(); setDirection(1, 0); });
+
+        touchUp.addEventListener('click', () => setDirection(0, -1));
+        touchDown.addEventListener('click', () => setDirection(0, 1));
+        touchLeft.addEventListener('click', () => setDirection(-1, 0));
+        touchRight.addEventListener('click', () => setDirection(1, 0));
+
+        touchAction.addEventListener('click', () => {
+            sound.playSelect();
+            if (!isPlaying) {
+                if (!gameOverScreen.classList.contains('hidden') || !victoryScreen.classList.contains('hidden')) {
+                    resetToMenu();
+                } else {
+                    startGame();
+                }
+            } else {
+                pauseGame();
+            }
+        });
+
+        startBtn.addEventListener('click', startGame);
+        resumeBtn.addEventListener('click', pauseGame);
+        btnPause.addEventListener('click', pauseGame);
+        
+        btnReset.addEventListener('click', () => {
+            sound.playSelect();
+            initGame();
+            if (isPlaying) startGame();
+        });
+
+        restartBtn.addEventListener('click', () => {
+            sound.playSelect();
+            resetToMenu();
+        });
+
+        menuHomeBtn.addEventListener('click', () => {
+            sound.playSelect();
+            resetToMenu();
+        });
+
+        // Win Screen Actions
+        nextLevelBtn.addEventListener('click', () => {
+            sound.playSelect();
+            if (currentLevelIdx < 14) {
+                currentLevelIdx++;
+                levelDropdown.value = currentLevelIdx;
+            }
+            startGame();
+        });
+
+        victoryMenuBtn.addEventListener('click', () => {
+            sound.playSelect();
+            resetToMenu();
+        });
+
+        function resetToMenu() {
+            isPlaying = false;
+            isPaused = false;
+            clearInterval(gameInterval);
+            screenOverlay.classList.remove('hidden');
+            menuScreen.classList.remove('hidden');
+            gameOverScreen.classList.add('hidden');
+            pausedScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            authScreen.classList.add('hidden');
+            initGame();
+        }
+
+        // Swipe Gestures direct on canvas
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (!isPlaying || isPaused) return;
+
+            const diffX = e.changedTouches[0].clientX - touchStartX;
+            const diffY = e.changedTouches[0].clientY - touchStartY;
+
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                if (Math.abs(diffX) > 20) {
+                    if (diffX > 0) setDirection(1, 0);
+                    else setDirection(-1, 0);
+                }
+            } else {
+                if (Math.abs(diffY) > 20) {
+                    if (diffY > 0) setDirection(0, 1);
+                    else setDirection(0, -1);
+                }
+            }
+        }, { passive: true });
+
+        // Onload Initialization
+        window.onload = () => {
+            generateDropdownOptions();
+            initGame();
+            resizeCanvas();
+            setInterval(() => {
+                if (isPlaying && !isPaused) {
+                    drawGrid();
+                }
+            }, 150);
+        };
+    </script>
+</body>
+</html>
+
+```
