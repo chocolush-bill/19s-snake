@@ -135,7 +135,7 @@
         </div>
     </section>
 
-    <!-- FIXED POSITION: Interface Controls Pad placed ABOVE the Canvas Screen -->
+    <!-- Interface Controls Pad directly ABOVE the Canvas Box Screen -->
     <section class="w-full max-w-md mx-auto mb-2 shrink-0 flex items-center justify-between gap-4 bg-white/5 border border-white/10 p-2 rounded-xl">
         <!-- Quick Control Actions -->
         <div class="flex flex-col gap-1 shrink-0">
@@ -159,7 +159,7 @@
         </div>
     </section>
 
-    <!-- Main Game Display Canvas Box (Pushed Downward) -->
+    <!-- Main Game Display Canvas Box -->
     <section class="flex-grow w-full max-w-md mx-auto game-screen-bezel rounded-2xl overflow-hidden relative shadow-xl scanlines min-h-0 flex items-center justify-center mb-2">
         <canvas id="gameCanvas" class="w-full h-full block bg-transparent"></canvas>
         
@@ -209,7 +209,7 @@
                 </div>
             </div>
 
-            <!-- Simple Offline-First Profile Modal Overlay -->
+            <!-- Simple Offline Profile Modal Overlay -->
             <div id="authScreen" class="hidden flex flex-col items-center gap-3 bg-slate-900/95 border border-white/10 p-4 rounded-xl max-w-xs w-full">
                 <div class="flex justify-between items-center w-full">
                     <span class="text-xs font-bold text-[var(--accent)] uppercase">Profile Accounts</span>
@@ -237,7 +237,6 @@
 
     <!-- App Engine Script Block -->
     <script type="module">
-        // Standard retro synthesizers
         class RetroSound {
             constructor() {
                 this.ctx = null;
@@ -294,7 +293,6 @@
 
         const sound = new RetroSound();
 
-        // 15 Level Grid layouts configuration mapping
         const levels = [
             { name: "1. CLASSIC OPEN", speed: 130, walls: [] },
             { name: "2. THE INNER BOX", speed: 120, walls: [
@@ -390,8 +388,8 @@
         let score = 0;
         let highScores = Array(15).fill(0);
         let snake = [];
-        let direction = { x: 1, y: 0 };
-        let nextDirection = { x: 1, y: 0 };
+        let direction = { x: 0, y: 0 }; // 0,0 means waiting for initial manual input buffer
+        let nextDirection = { x: 0, y: 0 };
         let food = { x: 0, y: 0, type: 'normal' };
         let wallWrapEnabled = true;
         let isPlaying = false;
@@ -403,8 +401,6 @@
         let TILE_SIZE = 10;
 
         let activeProfileName = "LOCAL PLAYER";
-
-        // --- SAFE HOST-ANYWHERE DATABASE HANDLER ---
         let dbRef = null;
         let isCloudEngineAvailable = false;
 
@@ -622,62 +618,62 @@
             }, 600);
         });
 
-        // REPAIRED: Smart Dynamic Spawn Placement Engine
+        // REPAIRED & CRASH TESTED SPAWN ENGINE
         function initGame() {
             const currentLevel = levels[currentLevelIdx];
             
-            // 1. Scan for a clean starting zone away from any walls
-            let spawnX = 12;
+            let spawnX = 4;
             let spawnY = 8;
             let foundSafePlace = false;
+            let chosenDir = { x: 1, y: 0 };
 
-            // Spiral/Grid searching sequence to look for an open 3-block horizontal or vertical window
-            for (let r = 0; r < GRID_HEIGHT - 2 && !foundSafePlace; r++) {
-                let testY = Math.floor(GRID_HEIGHT / 2) + (r % 2 === 0 ? r/2 : -Math.ceil(r/2));
-                if (testY < 1 || testY >= GRID_HEIGHT - 1) continue;
+            // Scan board locations looking for clear spawn space
+            for (let r = 0; r < GRID_HEIGHT && !foundSafePlace; r++) {
+                let testY = Math.floor(GRID_HEIGHT / 2) + (r % 2 === 0 ? Math.floor(r/2) : -Math.ceil(r/2));
+                if (testY < 2 || testY >= GRID_HEIGHT - 2) continue;
 
-                for (let c = 0; c < GRID_WIDTH - 4 && !foundSafePlace; c++) {
-                    let testX = Math.floor(GRID_WIDTH / 2) + (c % 2 === 0 ? c/2 : -Math.ceil(c/2));
-                    if (testX < 3 || testX >= GRID_WIDTH - 2) continue;
+                for (let c = 0; c < GRID_WIDTH && !foundSafePlace; c++) {
+                    let testX = Math.floor(GRID_WIDTH / 2) + (c % 2 === 0 ? Math.floor(c/2) : -Math.ceil(c/2));
+                    if (testX < 4 || testX >= GRID_WIDTH - 4) continue;
 
-                    // Verify these coordinates do not crash into structural walls
-                    const blockClear = !currentLevel.walls.some(w => Math.abs(w.x - testX) <= 2 && w.y === testY);
-                    if (blockClear) {
-                        spawnX = testX;
-                        spawnY = testY;
-                        foundSafePlace = true;
+                    // Verify if this grid coordinate matches an obstacle
+                    const matchesWall = currentLevel.walls.some(w => w.x === testX && w.y === testY);
+                    if (matchesWall) continue;
+
+                    // Test all 4 directions to ensure at least 4 clear blocks of structural reaction space ahead
+                    const directions = [{x:1,y:0}, {x:-1,y:0}, {x:0,y:-1}, {x:0,y:1}];
+                    for (let d of directions) {
+                        let pathClear = true;
+                        for (let step = 1; step <= 4; step++) {
+                            let checkX = testX + (d.x * step);
+                            let checkY = testY + (d.y * step);
+                            if (currentLevel.walls.some(w => w.x === checkX && w.y === checkY)) {
+                                pathClear = false;
+                                break;
+                            }
+                        }
+                        if (pathClear) {
+                            spawnX = testX;
+                            spawnY = testY;
+                            chosenDir = d;
+                            foundSafePlace = true;
+                            break;
+                        }
                     }
                 }
             }
 
-            // Assemble snake base body structure
+            // Build structural starting tail opposite to the launch path
             snake = [
                 { x: spawnX, y: spawnY },
-                { x: spawnX - 1, y: spawnY },
-                { x: spawnX - 2, y: spawnY }
+                { x: spawnX - chosenDir.x, y: spawnY - chosenDir.y },
+                { x: spawnX - (chosenDir.x * 2), y: spawnY - (chosenDir.y * 2) }
             ];
 
-            // 2. Intelligently discover a risk-free launching direction vector
-            const directionsToTry = [
-                { x: 1, y: 0 },  // Right
-                { x: -1, y: 0 }, // Left
-                { x: 0, y: -1 }, // Up
-                { x: 0, y: 1 }   // Down
-            ];
-
-            let safeDir = { x: 1, y: 0 };
-            for (let d of directionsToTry) {
-                let lookAheadX = spawnX + d.x;
-                let lookAheadY = spawnY + d.y;
-                const pathIsBlocked = currentLevel.walls.some(w => w.x === lookAheadX && w.y === lookAheadY);
-                if (!pathIsBlocked) {
-                    safeDir = d;
-                    break;
-                }
-            }
-
-            direction = { ...safeDir };
-            nextDirection = { ...safeDir };
+            // CRITICAL CONTROL REPAIR: Set vector to 0,0 initially. 
+            // The snake freezes on start until you choose a direction pad to start running!
+            direction = { x: 0, y: 0 };
+            nextDirection = { x: 0, y: 0 };
             
             score = 0;
             isPaused = false;
@@ -858,10 +854,25 @@
             snake.forEach(segment => {
                 drawPixel(segment.x, segment.y, 'snake');
             });
+
+            // If game engine is waiting for first move input, render a helpful layout text tip
+            if (isPlaying && direction.x === 0 && direction.y === 0) {
+                ctx.fillStyle = "rgba(255,255,255,0.75)";
+                ctx.font = "bold 11px 'Plus Jakarta Sans', sans-serif";
+                ctx.textAlign = "center";
+                const startOffsetX = (canvas.width - (GRID_WIDTH * TILE_SIZE)) / 2;
+                ctx.fillText("READY: PRESS ANY ARROW TO MOVE", startOffsetX + (GRID_WIDTH * TILE_SIZE)/2, canvas.height - 12);
+            }
         }
 
         function gameStep() {
             if (!isPlaying || isPaused) return;
+
+            // Warm-up mode check: hold positions until player enters a direction vector
+            if (nextDirection.x === 0 && nextDirection.y === 0) {
+                drawGrid();
+                return;
+            }
 
             direction = nextDirection;
 
@@ -920,8 +931,15 @@
         }
 
         function setDirection(dx, dy) {
+            // Prevent immediate backtracking crashes
             if (dx !== 0 && direction.x !== 0) return;
             if (dy !== 0 && direction.y !== 0) return;
+            
+            // If snake is stationary, don't let them crash immediately backwards into their own tail body segment
+            if (direction.x === 0 && direction.y === 0) {
+                if (snake[1].x === snake[0].x + dx && snake[1].y === snake[0].y + dy) return;
+            }
+
             nextDirection = { x: dx, y: dy };
             sound.playMove();
         }
